@@ -1,35 +1,39 @@
 package com.example.smchallenge
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
-fun MainScreen(modifier: Modifier = Modifier, viewModel: MainViewModel = viewModel()) {
-    val movies = viewModel.movies.collectAsState().value
-    val shows = viewModel.shows.collectAsState().value
+fun MainScreen(viewModel: MainViewModel = viewModel()) {
+    var selectedScreen by remember { mutableStateOf("movies") }
 
-    Column(modifier = modifier.padding(16.dp)) {
-        Text(text = "Top Rated Movies")
-        LazyColumn {
-            items(movies) { movie ->
-                Text(text = movie.title ?: "Untitled Movie")
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(
+                    selected = selectedScreen == "movies",
+                    onClick = { selectedScreen = "movies" },
+                    label = { Text("Movies") },
+                    icon = { Icon(Icons.Filled.Movie, contentDescription = "Movies") }
+                )
+                NavigationBarItem(
+                    selected = selectedScreen == "shows",
+                    onClick = { selectedScreen = "shows" },
+                    label = { Text("TV Shows") },
+                    icon = { Icon(Icons.Filled.Tv, contentDescription = "TV Shows") }
+                )
             }
         }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(text = "Top Rated TV Shows")
-        LazyColumn {
-            items(shows) { show ->
-                Text(text = show.name ?: "Untitled Show")
-            }
+    ) { innerPadding ->
+        when (selectedScreen) {
+            "movies" -> MovieListScreen(viewModel, Modifier.padding(innerPadding))
+            "shows" -> TvShowListScreen(viewModel, Modifier.padding(innerPadding))
         }
     }
 }
