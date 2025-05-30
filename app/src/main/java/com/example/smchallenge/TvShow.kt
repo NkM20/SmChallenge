@@ -5,5 +5,6 @@ data class TvShow(
     val name: String?,
     val overview: String?,
     val poster_path: String?,
-    val vote_average: Double?
+    val vote_average: Double?,
+    val first_air_date: String?
 )
