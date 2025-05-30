@@ -2,92 +2,138 @@ package com.example.smchallenge
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import coil.compose.rememberAsyncImagePainter
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun DetailsScreen(id: String?, isMovie: Boolean) {
-    val scope = rememberCoroutineScope()
     var details by remember { mutableStateOf<MovieDetailsResponse?>(null) }
-    var isLoading by remember { mutableStateOf(true) }
-    var error by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(id) {
-        scope.launch {
-            try {
-                if (id != null) {
-                    details = if (isMovie) {
-                        RetrofitInstance.api.getMovieDetails(id)
-                    } else {
-                        RetrofitInstance.api.getTvDetails(id)
-                    }
-                }
-            } catch (e: Exception) {
-                error = "Erro ao carregar os detalhes: ${e.localizedMessage}"
-            } finally {
-                isLoading = false
+        id?.let {
+            details = withContext(Dispatchers.IO) {
+                if (isMovie) RetrofitInstance.api.getMovieDetails(it, "credits")
+                else RetrofitInstance.api.getTvDetails(it, "credits")
             }
         }
     }
 
-    if (isLoading) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
-        }
-    } else if (error != null) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(text = error ?: "Erro desconhecido", color = Color.Red)
-        }
-    } else {
-        details?.let { info ->
-            val imageUrl = "https://image.tmdb.org/t/p/w500${info.poster_path}"
-            val genres = info.genres?.joinToString(", ") { it.name } ?: "N/A"
-            val duration = info.runtime ?: info.episode_run_time?.firstOrNull() ?: 0
-            val releaseDate = info.release_date ?: info.first_air_date ?: "N/A"
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Image(
-                    painter = rememberAsyncImagePainter(imageUrl),
-                    contentDescription = null,
+    details?.let { item ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
+        ) {
+            item.poster_path?.let { poster ->
+                val imageUrl = "https://image.tmdb.org/t/p/w500$poster"
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(400.dp)
-                )
-                Spacer(modifier = Modifier.height(16.dp))
+                        .padding(vertical = 16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = rememberAsyncImagePainter(imageUrl),
+                        contentDescription = item.title ?: item.name,
+                        modifier = Modifier
+                            .fillMaxWidth(0.7f)
+                            .aspectRatio(2f / 3f)
+                            .clip(RoundedCornerShape(16.dp)),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+            }
+
+            // Título
+            Text(
+                text = if (isMovie) item.title ?: "Untitled Movie" else item.name ?: "Untitled Show",
+                style = MaterialTheme.typography.headlineSmall
+            )
+
+            // Tagline
+            item.tagline?.takeIf { it.isNotEmpty() }?.let { tagline ->
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = info.title ?: info.name ?: "No title",
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold
+                    text = "\"$tagline\"",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
                 )
-                Text(text = info.tagline ?: "", fontSize = 16.sp, color = Color.Gray)
+            }
+
+            // Duração ou número de episódios
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = if (isMovie)
+                    "${item.runtime ?: 0} min"
+                else
+                    "${item.number_of_episodes ?: 0} episodes",
+                style = MaterialTheme.typography.bodyMedium
+            )
+
+            // Géneros
+            item.genres?.take(4)?.let { genres ->
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(text = "Score: ${info.vote_average}")
-                Text(text = "Release date: $releaseDate")
-                Text(text = "Duration: $duration min")
-                Text(text = "Genres: $genres")
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(text = info.overview ?: "No overview available.")
+                Text(
+                    text = "Genres: " + genres.joinToString(", ") { it.name },
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+
+            // Sinopse
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(text = item.overview ?: "No overview available.")
+
+            // Elenco
+            item.credits?.cast?.take(10)?.let { castList ->
                 Spacer(modifier = Modifier.height(24.dp))
-                Text(text = "Main cast:", fontWeight = FontWeight.Bold)
+                Text(
+                    text = "Cast:",
+                    style = MaterialTheme.typography.titleMedium
+                )
                 Spacer(modifier = Modifier.height(8.dp))
-                info.credits?.cast?.take(5)?.forEach {
-                    Text(text = "${it.name} as ${it.character}")
+                LazyRow {
+                    items(castList) { cast ->
+                        Column(
+                            modifier = Modifier
+                                .width(100.dp)
+                                .padding(end = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            val castImageUrl = cast.profile_path?.let { "https://image.tmdb.org/t/p/w185$it" }
+                            castImageUrl?.let {
+                                Image(
+                                    painter = rememberAsyncImagePainter(it),
+                                    contentDescription = cast.name,
+                                    modifier = Modifier
+                                        .size(80.dp)
+                                        .clip(RoundedCornerShape(8.dp)),
+                                    contentScale = ContentScale.Crop
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                            }
+                            Text(text = cast.name ?: "", style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                text = cast.character ?: "",
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1
+                            )
+                        }
+                    }
                 }
             }
         }

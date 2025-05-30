@@ -5,6 +5,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface TmdbApi {
+
     @GET("movie/top_rated")
     suspend fun getTopRatedMovies(): MovieResponse
 

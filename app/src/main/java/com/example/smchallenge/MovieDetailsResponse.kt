@@ -2,18 +2,19 @@ package com.example.smchallenge
 
 data class MovieDetailsResponse(
     val id: Int,
-    val title: String?,          // Filme
-    val name: String?,           // Série
+    val title: String?,
+    val name: String?,
     val overview: String?,
     val poster_path: String?,
     val backdrop_path: String?,
     val vote_average: Double,
-    val release_date: String?,   // Filme
-    val first_air_date: String?, // Série
+    val release_date: String?,
+    val first_air_date: String?,
     val genres: List<Genre>?,
     val tagline: String?,
-    val runtime: Int?,           // Filme
-    val episode_run_time: List<Int>?, // Série
+    val runtime: Int?,
+    val episode_run_time: List<Int>?,
+    val number_of_episodes: Int?,
     val credits: Credits?
 )
 
