@@ -2,6 +2,7 @@ package com.example.smchallenge
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
@@ -33,8 +34,15 @@ fun formatDate(isoDate: String?): String? {
 }
 
 @Composable
-fun MovieCard(title: String, imageUrl: String?, voteAverage: Double?, date: String?) {
+fun MovieCard(
+    title: String,
+    imageUrl: String?,
+    voteAverage: Double?,
+    date: String?,
+    onClick: () -> Unit
+) {
     Card(
+        onClick = onClick,
         elevation = CardDefaults.cardElevation(4.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -56,7 +64,6 @@ fun MovieCard(title: String, imageUrl: String?, voteAverage: Double?, date: Stri
                         rating >= 5.0 -> Color(0xFFD2D531)
                         else -> Color(0xFFDB2360)
                     }
-
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier

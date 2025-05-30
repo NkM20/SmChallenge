@@ -11,9 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
+import androidx.navigation.NavController
 
 @Composable
-fun TvShowListScreen(viewModel: MainViewModel, modifier: Modifier = Modifier) {
+fun TvShowListScreen(viewModel: MainViewModel, navController: NavController, modifier: Modifier = Modifier) {
     val shows = viewModel.shows.collectAsState().value
     LazyColumn(modifier = modifier.padding(16.dp)) {
         item {
@@ -35,7 +36,10 @@ fun TvShowListScreen(viewModel: MainViewModel, modifier: Modifier = Modifier) {
                 title = show.name ?: "Untitled Show",
                 imageUrl = "https://image.tmdb.org/t/p/w500${show.poster_path}",
                 voteAverage = show.vote_average,
-                date = show.first_air_date
+                date = show.first_air_date,
+                onClick = {
+                    navController.navigate("tv_details/${show.id}")
+                }
             )
         }
     }

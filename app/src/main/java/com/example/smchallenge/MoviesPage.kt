@@ -11,9 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
+import androidx.navigation.NavController
 
 @Composable
-fun MovieListScreen(viewModel: MainViewModel, modifier: Modifier = Modifier) {
+fun MovieListScreen(viewModel: MainViewModel, navController: NavController, modifier: Modifier = Modifier) {
     val movies = viewModel.movies.collectAsState().value
     LazyColumn(modifier = modifier.padding(16.dp)) {
         item {
@@ -35,7 +36,10 @@ fun MovieListScreen(viewModel: MainViewModel, modifier: Modifier = Modifier) {
                 title = movie.title ?: "Untitled Movie",
                 imageUrl = "https://image.tmdb.org/t/p/w500${movie.poster_path}",
                 voteAverage = movie.vote_average,
-                date = movie.release_date
+                date = movie.release_date,
+                onClick = {
+                    navController.navigate("movie_details/${movie.id}")
+                }
             )
         }
     }
